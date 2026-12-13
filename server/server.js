@@ -85,28 +85,9 @@ app.get(['/tademehl/cause', '/tademehl/cause/'], (req, res) => {
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '../views'));
 
-// Airsup buyer/ops MCP moved to www.airsup.co — tademehl only redirects (see vercel.json).
-app.use('/tademehl/airsup/china', (req, res) => {
-  const dest = req.url === '/' ? '/' : req.url;
-  const destPath = dest.startsWith('/') ? dest : `/${dest}`;
-  const status = req.method === 'GET' || req.method === 'HEAD' ? 302 : 307;
-  return res.redirect(status, `https://www.airsup.co${destPath}`);
-});
-
-// OpenAI Plugins Directory domain verification (plain token only).
-// Airsup20 / Airsup / airsupdev MCP are proxied to www.airsup.co via vercel.json rewrites.
-app.get('/.well-known/openai-apps-challenge', (req, res) => {
-  res
-    .status(200)
-    .type('text/plain')
-    .set('Cache-Control', 'no-store')
-    .send('n8fEliTuk9U6PCu3LY6bu5Ro6mEfpFa6Fpn0veobyeQ');
-});
-
 // Import routes
 const diaryRoutes = require('./routes/diary');
 const adminRoutes = require('./routes/admin');
-const supremeRoutes = require('./routes/supreme');
 
 app.get('/sitemap.xml', (req, res) => {
   res.type('application/xml');
@@ -114,7 +95,6 @@ app.get('/sitemap.xml', (req, res) => {
 });
 
 // Use routes
-app.use('/', supremeRoutes);
 app.use('/', diaryRoutes);
 app.use('/admin', adminRoutes);
 
