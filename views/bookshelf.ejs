@@ -8,6 +8,31 @@
   <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
 </head>
 <body class="bookshelf-page">
+  <!-- Bookshelf titles: https://www.tademehl.com/bookshelf-index.txt -->
+  <% const titles = Array.isArray(bookshelfTitles) ? bookshelfTitles : []; %>
+  <% if (titles.length) { %>
+  <% const titleHide = 'position:absolute;left:0;top:0;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;pointer-events:none;'; %>
+  <div id="bookshelf-title-source" aria-hidden="true" style="<%= titleHide %>">
+    <p>Bookshelf titles. Total books: <%= titles.length %></p>
+    <ol>
+      <% titles.forEach(function (book) { %>
+      <li><%= book.line %></li>
+      <% }) %>
+    </ol>
+    <p>Full title index: https://www.tademehl.com/bookshelf-index.txt</p>
+  </div>
+  <noscript>
+    <div id="bookshelf-title-noscript" aria-hidden="true" style="<%= titleHide %>">
+      <p>Bookshelf titles. Total books: <%= titles.length %></p>
+      <ol>
+        <% titles.forEach(function (book) { %>
+        <li><%= book.line %></li>
+        <% }) %>
+      </ol>
+      <p>Full title index: https://www.tademehl.com/bookshelf-index.txt</p>
+    </div>
+  </noscript>
+  <% } %>
   <!-- Toggle Switch -->
   <div class="bookshelf-toggle-container">
     <label class="toggle-switch">

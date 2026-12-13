@@ -76,6 +76,13 @@ function bookshelfTitleLines(books) {
   });
 }
 
+function bookshelfHtmlTitles(books, rereads) {
+  return bookshelfTitleLines(booksWithRereadsSorted(books, rereads)).map((text, index) => ({
+    number: index + 1,
+    line: text
+  }));
+}
+
 function renderBookshelfIndex(books, rereads) {
   const withRereads = booksWithRereadsSorted(books, rereads);
   return [
@@ -466,6 +473,7 @@ function renderLlmsTxt() {
 module.exports = {
   renderBookshelfMarkdown,
   renderBookshelfIndex,
+  bookshelfHtmlTitles,
   renderBookMarkdown,
   renderDiaryMarkdown,
   renderDiaryEntryMarkdown,
