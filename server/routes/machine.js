@@ -236,6 +236,10 @@ router.get('/sitemap.txt', (req, res) => {
   sendText(res, machine.renderSitemapText());
 });
 
+router.get(['/sitemap', '/sitemap/'], (req, res) => {
+  sendText(res, machine.renderSitemapText());
+});
+
 // ChatGPT rejects application/xml, and an XML body can still fail after the type is text/plain.
 // OpenAI fetchers get the plain URL list. Other clients, including search crawlers and browsers, keep application/xml.
 router.get('/sitemap.xml', (req, res, next) => {

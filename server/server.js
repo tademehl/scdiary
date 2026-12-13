@@ -9,6 +9,7 @@ const fs = require('fs');
 
 const { getSeoForPath, getCanonicalUrl, getPersonSchema, buildSitemapXml, SITE_URL, FAVICON_VERSION } = require('./utils/seo');
 const { isOpenAiFetcher } = require('./utils/liquidity-fetch');
+const machineReadable = require('./utils/machine-readable');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -79,8 +80,27 @@ app.use((req, res, next) => {
 
 // Eisenkind static site at /eisenkind
 const eisenkindDir = path.join(__dirname, '../eisenkind');
-app.get(['/eisenkind', '/eisenkind/'], (req, res) => {
-  res.sendFile(path.join(eisenkindDir, 'index.html'));
+app.get(['/eisenkind', '/eisenkind/'], async (req, res) => {
+  const file = path.join(eisenkindDir, 'index.html');
+  try {
+    const html = fs.readFileSync(file, 'utf8');
+    let notes = {};
+    try {
+      notes = await getEisenkindNotes();
+    } catch (error) {
+      console.error('Error loading eisenkind story for HTML:', error);
+    }
+    const snippet = machineReadable.renderAgentSourceHtml(
+      'eisenkind-source',
+      'Eisenkind',
+      machineReadable.eisenkindHtmlLines(notes),
+      'https://www.tademehl.com/eisenkind.txt'
+    );
+    res.type('html').send(machineReadable.injectBeforeBodyEnd(html, snippet));
+  } catch (error) {
+    console.error('Error rendering eisenkind HTML:', error);
+    res.sendFile(file);
+  }
 });
 app.use('/eisenkind', express.static(eisenkindDir));
 app.get(['/tademehl/eisenkind', '/tademehl/eisenkind/'], (req, res) => {
@@ -93,9 +113,27 @@ const causeIndex = path.join(causeDir, 'index.html');
 if (!fs.existsSync(causeIndex)) {
   console.warn('Cause app not built — run: npm run build:cause');
 }
-const sendCauseIndex = (req, res) => {
+const sendCauseIndex = async (req, res) => {
   res.set('Cache-Control', 'no-cache');
-  res.sendFile(causeIndex);
+  try {
+    const html = fs.readFileSync(causeIndex, 'utf8');
+    let graph = { points: [], edges: [] };
+    try {
+      graph = await getCauseGraph();
+    } catch (error) {
+      console.error('Error loading cause graph for HTML:', error);
+    }
+    const snippet = machineReadable.renderAgentSourceHtml(
+      'cause-source',
+      'Cause',
+      machineReadable.causeHtmlLines(graph),
+      'https://www.tademehl.com/cause.txt'
+    );
+    res.type('html').send(machineReadable.injectBeforeBodyEnd(html, snippet));
+  } catch (error) {
+    console.error('Error rendering cause HTML:', error);
+    res.sendFile(causeIndex);
+  }
 };
 app.get(['/cause', '/cause/'], sendCauseIndex);
 app.use('/cause', express.static(causeDir, { index: false }));
@@ -119,6 +157,14 @@ const diaryRoutes = require('./routes/diary');
 const adminRoutes = require('./routes/admin');
 
 app.get('/sitemap.xml', (req, res) => {
+  // A browser-like fetch sends Accept: text/html. ChatGPT rejects application/xml,
+  // so that request gets an HTML page whose source lists the plain sitemap URLs.
+  // Search crawlers that do not ask for HTML still receive the XML sitemap.
+  if (machineReadable.acceptsHtml(req)) {
+    res.type('html');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    return res.send(machineReadable.renderSitemapHtml());
+  }
   res.type('application/xml');
   res.send(buildSitemapXml());
 });
@@ -128,6 +174,7 @@ app.use('/', diaryRoutes);
 app.use('/admin', adminRoutes);
 
 const { getEisenkindNotes, getCauseGraph, saveCauseGraph, getCornerSelfies } = require('./db/supabase');
+// getEisenkindNotes and getCauseGraph are also used when rendering /eisenkind and /cause.
 
 // Corner route — selfies embedded so images can start loading with the page
 app.get('/corner', async (req, res) => {
@@ -137,12 +184,24 @@ app.get('/corner', async (req, res) => {
   } catch (error) {
     console.error('Error loading corner selfies for page:', error);
   }
-  res.render('trouble-corner', { goals: [], selfies });
+  const agentSourceHtml = machineReadable.renderAgentSourceHtml(
+    'corner-source',
+    'Corner',
+    machineReadable.cornerHtmlLines(selfies),
+    'https://www.tademehl.com/corner.txt'
+  );
+  res.render('trouble-corner', { goals: [], selfies, agentSourceHtml });
 });
 
 // Want route
 app.get('/want', (req, res) => {
-  res.render('want');
+  const agentSourceHtml = machineReadable.renderAgentSourceHtml(
+    'want-source',
+    'Want',
+    machineReadable.wantHtmlLines(),
+    'https://www.tademehl.com/want.txt'
+  );
+  res.render('want', { agentSourceHtml });
 });
 
 // Eisenkind story (public read)

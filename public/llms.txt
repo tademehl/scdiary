@@ -5,8 +5,9 @@ Personal site of Tade Mehl. Notes on robotics, startups, and building things peo
 ## Read these plain-text URLs
 
 ChatGPT should open the URLs below. They return text/plain.
-Do not use the /bookshelf HTML page for book titles. That page loads titles with JavaScript and looks empty without it.
-To list every book title, open the bookshelf index.
+Public HTML pages include their public content in the HTML source for every user agent.
+The plain-text copies below remain available.
+To list every book title, open the bookshelf index or the /bookshelf HTML source.
 
 - Diary (all public entries): https://www.tademehl.com/diary.txt
 - Diary (same document): https://www.tademehl.com/diary.md
@@ -15,6 +16,7 @@ To list every book title, open the bookshelf index.
 - Bookshelf (all books, titles first, then full records): https://www.tademehl.com/bookshelf.txt
 - Bookshelf (same document): https://www.tademehl.com/bookshelf.md
 - Sitemap (plain URL list; use this sitemap): https://www.tademehl.com/sitemap.txt
+- Sitemap (plain URL list, same document): https://www.tademehl.com/sitemap
 
 ## Other plain-text copies
 

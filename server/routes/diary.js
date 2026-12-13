@@ -155,20 +155,58 @@ router.get('/liquidity', async (req, res) => {
     res.set('Content-Disposition', 'inline');
     return res.send(toPlainText(data.liquidityFetch));
   }
-  res.render('liquidity', data);
+  const agentSourceHtml = machine.renderAgentSourceHtml(
+    'liquidity-source',
+    'Liquidity',
+    machine.liquidityHtmlLines(toPlainText(data.liquidityFetch)),
+    'https://www.tademehl.com/liquidity.txt'
+  );
+  res.render('liquidity', { ...data, agentSourceHtml });
 });
 
-// Company Education page
-router.get('/ce', (req, res) => {
-  res.render('ce');
+// Company Education page. Public videos are server-rendered into hidden HTML for every user agent.
+router.get('/ce', async (req, res) => {
+  let categories = [];
+  try {
+    categories = await getCeData();
+  } catch (error) {
+    console.error('Error loading company education for HTML:', error);
+  }
+  const agentSourceHtml = machine.renderAgentSourceHtml(
+    'ce-source',
+    'Company education',
+    machine.ceHtmlLines(categories),
+    'https://www.tademehl.com/ce.txt'
+  );
+  res.render('ce', { agentSourceHtml });
 });
+
+async function renderGraphPage(req, res, graphLang) {
+  let nodes = [];
+  let edges = [];
+  try {
+    const graph = await getPeopleGraph();
+    nodes = graph.nodes || [];
+    edges = graph.edges || [];
+  } catch (error) {
+    console.error('Error loading graph for HTML:', error);
+  }
+  const zh = graphLang === 'zh';
+  const agentSourceHtml = machine.renderAgentSourceHtml(
+    zh ? 'graph-zh-source' : 'graph-source',
+    zh ? '图谱' : 'Graph',
+    machine.graphHtmlLines(nodes, edges, graphLang),
+    zh ? 'https://www.tademehl.com/graph/zh.txt' : 'https://www.tademehl.com/graph.txt'
+  );
+  res.render('graph', { graphLang, agentSourceHtml });
+}
 
 // Graph page
 router.get(['/graph', '/graph/'], (req, res) => {
-  res.render('graph', { graphLang: 'en' });
+  renderGraphPage(req, res, 'en');
 });
 router.get(['/graph/zh', '/graph/zh/'], (req, res) => {
-  res.render('graph', { graphLang: 'zh' });
+  renderGraphPage(req, res, 'zh');
 });
 
 router.get('/api/graph', async (req, res) => {

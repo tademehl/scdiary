@@ -395,6 +395,178 @@ function renderCornerMarkdown(selfies) {
   return parts.join('\n');
 }
 
+const AGENT_SOURCE_HIDE = 'position:absolute;left:0;top:0;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;pointer-events:none;';
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function pushTextLines(lines, value) {
+  const text = String(value ?? '').replace(/\r\n/g, '\n').trim();
+  if (!text) return;
+  for (const part of text.split('\n')) {
+    const trimmed = part.trim();
+    if (trimmed) lines.push(trimmed);
+  }
+}
+
+function ceHtmlLines(categories) {
+  const lines = [];
+  for (const category of categories || []) {
+    lines.push(line(category.name) || 'Category');
+    for (const video of category.videos || []) {
+      const title = line(video.custom_title) || video.youtube_video_id || 'Video';
+      lines.push(`${title}: ${video.youtube_url || ''}`);
+    }
+  }
+  return lines;
+}
+
+function graphHtmlLines(nodes, edges, lang) {
+  const zh = lang === 'zh';
+  const byId = new Map((nodes || []).map((node) => [node.id, node]));
+  const lines = [`People: ${(nodes || []).length}`];
+  for (const node of nodes || []) {
+    const name = zh ? (node.name_zh || node.name) : node.name;
+    const description = zh ? (node.description_zh || node.description) : node.description;
+    lines.push(line(name) || String(node.id));
+    pushTextLines(lines, description);
+    if (node.photo_url) lines.push(`Photo: ${node.photo_url}`);
+    lines.push(`Id: ${node.id}`);
+  }
+  if (edges && edges.length) {
+    lines.push(zh ? '引荐' : 'Introductions');
+    for (const edge of edges) {
+      const from = byId.get(edge.from_id);
+      const to = byId.get(edge.to_id);
+      const fromName = from ? line(zh ? (from.name_zh || from.name) : from.name) : edge.from_id;
+      const toName = to ? line(zh ? (to.name_zh || to.name) : to.name) : edge.to_id;
+      lines.push(`${fromName} → ${toName}`);
+    }
+  }
+  return lines;
+}
+
+function wantHtmlLines() {
+  return [
+    'i want to build a humanoid that i want (tade)',
+    'it needs to be designed and care to spread optimism, confidence and love (tade)',
+    'it can do all human motion needed to be useful and help with any given task (tade)',
+    'every person, at every age, can teach the machine their own unique skills (tade)',
+    'i, creative individuals and families can buy it for 11,000€ VAT included (tade)'
+  ];
+}
+
+function causeHtmlLines(graph) {
+  const points = (graph && graph.points) || [];
+  const edges = (graph && graph.edges) || [];
+  const byId = new Map(points.map((point) => [point.id, point]));
+  const lines = [`Points: ${points.length}`, `Edges: ${edges.length}`];
+  for (const point of points) {
+    lines.push(line(point.title) || String(point.id));
+    pushTextLines(lines, point.description);
+    if (point.condition) lines.push(`Condition: ${line(point.condition)}`);
+    lines.push(`Id: ${point.id}`);
+  }
+  if (edges.length) {
+    lines.push('Edges');
+    for (const edge of edges) {
+      const from = byId.get(edge.fromId);
+      const to = byId.get(edge.toId);
+      const fromTitle = from ? line(from.title) : edge.fromId;
+      const toTitle = to ? line(to.title) : edge.toId;
+      const unlock = edge.unlockCondition ? ` (${line(edge.unlockCondition)})` : '';
+      lines.push(`${fromTitle} → ${toTitle}${unlock}`);
+    }
+  }
+  return lines;
+}
+
+function eisenkindHtmlLines(notes) {
+  const lines = [
+    'love is the answer',
+    'I want a world where people are happy.',
+    'I believe humanoid robots will inevitably be someday in every home. They will influence us.',
+    'So it is the duty of humanity to make them spread love. To make them joyfull. To make us happy.',
+    'This company tries to contribute as much as possible to the progress of humanoid robots to force that humanoids are a big event of spreading love.',
+    'obsessive focus on user experience as the core innovation',
+    'Story'
+  ];
+  const story = block(notes && notes.story);
+  if (story) pushTextLines(lines, story);
+  else lines.push('(no story yet)');
+  return lines;
+}
+
+function cornerHtmlLines(selfies) {
+  const list = (selfies || []).filter((item) => item && item.image_url);
+  const lines = [
+    'Selfie wall, ages 0 to 99.',
+    `Photos: ${list.length}`
+  ];
+  for (const selfie of list) {
+    lines.push(`Year ${selfie.year}: ${selfie.image_url}`);
+  }
+  return lines;
+}
+
+function liquidityHtmlLines(plainText) {
+  return String(plainText || '')
+    .split('\n')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function renderAgentSourceHtml(id, title, lines, link) {
+  const items = (lines || []).map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+  const linkHtml = link ? `<p>${escapeHtml(link)}</p>` : '';
+  const inner = `<p>${escapeHtml(title)}. Total: ${(lines || []).length}</p><ol>${items}</ol>${linkHtml}`;
+  const safeId = escapeHtml(id);
+  return [
+    `<!-- ${escapeHtml(title)}: ${escapeHtml(link || '')} -->`,
+    `<div id="${safeId}" aria-hidden="true" style="${AGENT_SOURCE_HIDE}">${inner}</div>`,
+    `<noscript><div id="${safeId}-noscript" aria-hidden="true" style="${AGENT_SOURCE_HIDE}">${inner}</div></noscript>`
+  ].join('');
+}
+
+function injectBeforeBodyEnd(html, snippet) {
+  const source = String(html || '');
+  if (!snippet) return source;
+  const index = source.toLowerCase().lastIndexOf('</body>');
+  if (index === -1) return source + snippet;
+  return source.slice(0, index) + snippet + source.slice(index);
+}
+
+function renderSitemapHtml() {
+  const urls = renderSitemapText().split('\n').map((item) => item.trim()).filter(Boolean);
+  const items = urls.map((url) => `<li>${escapeHtml(url)}</li>`).join('');
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="en">',
+    '<head>',
+    '<meta charset="UTF-8">',
+    '<title>Sitemap</title>',
+    '</head>',
+    '<body>',
+    '<h1>Sitemap</h1>',
+    '<p>Plain URL list for this site. The same list is at https://www.tademehl.com/sitemap.txt and https://www.tademehl.com/sitemap</p>',
+    `<ol>${items}</ol>`,
+    '</body>',
+    '</html>',
+    ''
+  ].join('\n');
+}
+
+function acceptsHtml(req) {
+  const accept = String((req && req.get && req.get('accept')) || '').toLowerCase();
+  return accept.includes('text/html');
+}
+
 function renderSitemapText() {
   const paths = [
     '/',
@@ -403,6 +575,7 @@ function renderSitemapText() {
     '/bookshelf-index.txt',
     '/bookshelf.txt',
     '/sitemap.txt',
+    '/sitemap',
     '/ce.txt',
     '/graph.txt',
     '/graph/zh.txt',
@@ -428,8 +601,9 @@ function renderLlmsTxt() {
     '## Read these plain-text URLs',
     '',
     'ChatGPT should open the URLs below. They return text/plain.',
-    'Do not use the /bookshelf HTML page for book titles. That page loads titles with JavaScript and looks empty without it.',
-    'To list every book title, open the bookshelf index.',
+    'Public HTML pages include their public content in the HTML source for every user agent.',
+    'The plain-text copies below remain available.',
+    'To list every book title, open the bookshelf index or the /bookshelf HTML source.',
     '',
     `- Diary (all public entries): ${SITE_URL}/diary.txt`,
     `- Diary (same document): ${SITE_URL}/diary.md`,
@@ -438,6 +612,7 @@ function renderLlmsTxt() {
     `- Bookshelf (all books, titles first, then full records): ${SITE_URL}/bookshelf.txt`,
     `- Bookshelf (same document): ${SITE_URL}/bookshelf.md`,
     `- Sitemap (plain URL list; use this sitemap): ${SITE_URL}/sitemap.txt`,
+    `- Sitemap (plain URL list, same document): ${SITE_URL}/sitemap`,
     '',
     '## Other plain-text copies',
     '',
@@ -484,5 +659,16 @@ module.exports = {
   renderEisenkindMarkdown,
   renderCornerMarkdown,
   renderSitemapText,
-  renderLlmsTxt
+  renderSitemapHtml,
+  acceptsHtml,
+  renderLlmsTxt,
+  ceHtmlLines,
+  graphHtmlLines,
+  wantHtmlLines,
+  causeHtmlLines,
+  eisenkindHtmlLines,
+  cornerHtmlLines,
+  liquidityHtmlLines,
+  renderAgentSourceHtml,
+  injectBeforeBodyEnd
 };

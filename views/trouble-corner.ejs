@@ -30,6 +30,7 @@
   <link rel="prerender" href="/bookshelf">
 </head>
 <body class="corner-page">
+  <%- typeof agentSourceHtml !== 'undefined' ? agentSourceHtml : '' %>
   <a href="/" class="corner-btn-left" aria-label="Back to Diary"></a>
   <a href="/bookshelf" class="bookshelf-text">show me your bookshelf and I know who you are...</a>
   

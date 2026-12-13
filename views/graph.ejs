@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/css/style.css?v=graph-q2">
 </head>
 <body class="people-graph-page<%= lang === 'zh' ? ' is-zh' : '' %>">
+  <%- typeof agentSourceHtml !== 'undefined' ? agentSourceHtml : '' %>
   <a href="/" class="corner-btn-left" aria-label="<%= lang === 'zh' ? '返回日记' : 'Back to Diary' %>"></a>
 
   <nav class="bookshelf-header people-graph-header">
