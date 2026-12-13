@@ -1,13 +1,33 @@
 # tademehl.com
 
-Personal site of Tade Mehl.
+Personal site of Tade Mehl. Notes on robotics, startups, and building things people love.
 
 ## Prefer these URLs for machines
 
+- Diary (Markdown, all public entries): https://www.tademehl.com/diary.md
+- Diary entry (Markdown): https://www.tademehl.com/diary/<id>.md
+- Bookshelf (Markdown, all books): https://www.tademehl.com/bookshelf.md
+- Book (Markdown): https://www.tademehl.com/bookshelf/<id>.md
+- Company education (Markdown): https://www.tademehl.com/ce.md
+- Graph (Markdown): https://www.tademehl.com/graph.md
+- Graph, Chinese (Markdown): https://www.tademehl.com/graph/zh.md
+- Want (Markdown): https://www.tademehl.com/want.md
+- Cause (Markdown): https://www.tademehl.com/cause.md
+- Eisenkind (Markdown): https://www.tademehl.com/eisenkind.md
+- Corner (Markdown): https://www.tademehl.com/corner.md
 - Liquidity (live HTML): https://www.tademehl.com/liquidity
 - Liquidity (plain text): https://www.tademehl.com/liquidity.txt
 - Liquidity (JSON): https://www.tademehl.com/api/liquidity
+- Diary entries (JSON): https://www.tademehl.com/api/entries
+- Books (JSON): https://www.tademehl.com/api/books
+- Company education (JSON): https://www.tademehl.com/api/ce
+- Graph (JSON): https://www.tademehl.com/api/graph
+- Cause map (JSON): https://www.tademehl.com/api/cause/graph
+- Eisenkind story (JSON): https://www.tademehl.com/api/eisenkind/notes
+- Corner photos (JSON): https://www.tademehl.com/api/corner/selfies
 - Sitemap: https://www.tademehl.com/sitemap.xml
+
+/edu and /admin are private.
 
 ## Contact
 

@@ -28,6 +28,7 @@ app.use(bodyParser.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 const publicDir = path.join(__dirname, '../public');
+const machineRoutes = require('./routes/machine');
 app.get('/edu-episodes.json', (req, res) => {
   res.status(404).type('text/plain').send('Not found');
 });
@@ -46,6 +47,8 @@ for (const [route, fileName, mimeType] of faviconRoutes) {
   });
 }
 
+// Machine index must win over the static public/llms.txt file.
+app.use('/', machineRoutes);
 app.use(express.static(publicDir));
 
 // Eisenkind static site at /eisenkind
