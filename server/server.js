@@ -49,7 +49,19 @@ for (const [route, fileName, mimeType] of faviconRoutes) {
 
 // Machine index must win over the static public/llms.txt file.
 app.use('/', machineRoutes);
-app.use(express.static(publicDir));
+const servePublic = express.static(publicDir, {
+  setHeaders(res, filePath) {
+    if (path.basename(filePath) === 'llms.txt') {
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      res.set('CDN-Cache-Control', 'no-store');
+      res.set('Vercel-CDN-Cache-Control', 'no-store');
+    }
+  }
+});
+app.use((req, res, next) => {
+  if (req.path === '/llms.txt') return next();
+  return servePublic(req, res, next);
+});
 
 // Eisenkind static site at /eisenkind
 const eisenkindDir = path.join(__dirname, '../eisenkind');

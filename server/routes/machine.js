@@ -13,17 +13,28 @@ const {
 } = require('../db/supabase');
 const machine = require('../utils/machine-readable');
 
+function setMachineHeaders(res, contentType) {
+  // ChatGPT's fetcher rejects text/markdown as an unsupported content type.
+  // The body stays Markdown; text/plain is the type its reader accepts.
+  res.set('Content-Type', contentType);
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.set('CDN-Cache-Control', 'no-store');
+  res.set('Vercel-CDN-Cache-Control', 'no-store');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Content-Disposition', 'inline');
+}
+
 function sendMarkdown(res, body, status = 200) {
   res.status(status);
-  res.set('Content-Type', 'text/markdown; charset=utf-8');
-  res.set('Cache-Control', 'no-store');
+  setMachineHeaders(res, 'text/plain; charset=utf-8');
   res.send(body);
 }
 
 function sendText(res, body, status = 200) {
   res.status(status);
-  res.set('Content-Type', 'text/plain; charset=utf-8');
-  res.set('Cache-Control', 'no-store');
+  setMachineHeaders(res, 'text/plain; charset=utf-8');
   res.send(body);
 }
 
