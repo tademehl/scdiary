@@ -35,9 +35,11 @@ const {
   emptyPayload,
   jsonForPage,
   isOpenAiFetcher,
+  isBookshelfTitleFetcher,
   prefersPlainText,
   toPlainText
 } = require('../utils/liquidity-fetch');
+const machine = require('../utils/machine-readable');
 const { parseYouTubeUrl } = require('../utils/youtube');
 const { sortedEpisodes, getEpisode, episodeLinks, episodeSeo } = require('../utils/edu-episodes');
 const {
@@ -85,9 +87,32 @@ router.get('/api/entries', async (req, res) => {
   res.json(entries);
 });
 
-// Bookshelf page
-router.get('/bookshelf', (req, res) => {
-  res.render('bookshelf');
+// Bookshelf page. OpenAI and Anthropic fetchers receive the same numbered title
+// list as /bookshelf-index.txt. Normal browsers still get the existing HTML page.
+router.get('/bookshelf', async (req, res) => {
+  if (!isBookshelfTitleFetcher(req)) {
+    res.set('Vary', 'User-Agent');
+    return res.render('bookshelf');
+  }
+  res.set('Content-Type', 'text/plain; charset=utf-8');
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.set('CDN-Cache-Control', 'no-store');
+  res.set('Vercel-CDN-Cache-Control', 'no-store');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Content-Disposition', 'inline');
+  res.set('Vary', 'User-Agent');
+  try {
+    const [books, rereads] = await Promise.all([
+      getBooks(),
+      getAllBookRereads()
+    ]);
+    return res.send(machine.renderBookshelfIndex(books, rereads));
+  } catch (error) {
+    console.error('Error rendering bookshelf titles for fetcher:', error);
+    return res.status(500).send('Bookshelf titles\n\nFailed to load books.\n');
+  }
 });
 
 function liquidityNoStore(res) {

@@ -68,6 +68,13 @@ function isOpenAiFetcher(req) {
   return /gptbot|chatgpt-user|oai-searchbot|oai-adsbot|openai/.test(ua);
 }
 
+// OpenAI fetchers plus Anthropic bots that open /bookshelf and otherwise see only the HTML shell.
+function isBookshelfTitleFetcher(req) {
+  if (isOpenAiFetcher(req)) return true;
+  const ua = String((req && req.get && req.get('user-agent')) || '').toLowerCase();
+  return /claude-user|claudebot|claude-searchbot|claude-web|anthropic/.test(ua);
+}
+
 function prefersPlainText(req) {
   const accept = String((req && req.get && req.get('accept')) || '').toLowerCase();
   if (!accept) return false;
@@ -189,6 +196,7 @@ module.exports = {
   emptyPayload,
   jsonForPage,
   isOpenAiFetcher,
+  isBookshelfTitleFetcher,
   prefersPlainText,
   buildLiquidityFetchView,
   toPlainText
