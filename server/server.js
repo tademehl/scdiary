@@ -8,6 +8,7 @@ const path = require('path');
 const fs = require('fs');
 
 const { getSeoForPath, getCanonicalUrl, getPersonSchema, buildSitemapXml, SITE_URL, FAVICON_VERSION } = require('./utils/seo');
+const { isOpenAiFetcher } = require('./utils/liquidity-fetch');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -26,6 +27,19 @@ app.use((req, res, next) => {
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// ChatGPT reads text/plain reliably and has returned no readable content for application/json.
+// OpenAI fetchers get the same JSON body as plain text. Browser requests keep application/json.
+app.use((req, res, next) => {
+  if (!isOpenAiFetcher(req)) return next();
+  res.json = function jsonAsPlainText(body) {
+    this.set('Content-Type', 'text/plain; charset=utf-8');
+    this.set('X-Content-Type-Options', 'nosniff');
+    this.set('Content-Disposition', 'inline');
+    return this.send(JSON.stringify(body));
+  };
+  next();
+});
 
 const publicDir = path.join(__dirname, '../public');
 const machineRoutes = require('./routes/machine');

@@ -137,7 +137,11 @@ router.get('/liquidity', async (req, res) => {
     return res.type('text/plain; charset=utf-8').send(toPlainText(data.liquidityFetch));
   }
   if (isOpenAiFetcher(req)) {
-    return res.render('liquidity-bot', { liquidityFetch: data.liquidityFetch });
+    // ChatGPT reported /liquidity unavailable. Plain text is the type its reader accepts.
+    res.set('Content-Type', 'text/plain; charset=utf-8');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Disposition', 'inline');
+    return res.send(toPlainText(data.liquidityFetch));
   }
   res.render('liquidity', data);
 });

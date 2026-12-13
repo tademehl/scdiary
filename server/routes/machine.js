@@ -12,6 +12,9 @@ const {
   getCornerSelfies
 } = require('../db/supabase');
 const machine = require('../utils/machine-readable');
+const { isOpenAiFetcher } = require('../utils/liquidity-fetch');
+const { loadLiquidityGraph } = require('../utils/liquidity-graph');
+const { buildLiquidityFetchView, emptyPayload, toPlainText } = require('../utils/liquidity-fetch');
 
 function setMachineHeaders(res, contentType) {
   // ChatGPT's fetcher rejects text/markdown as an unsupported content type.
@@ -47,11 +50,31 @@ async function loadBooksWithRelations() {
   return { books, connections, rereads };
 }
 
-router.get('/llms.txt', (req, res) => {
-  sendText(res, machine.renderLlmsTxt());
-});
+async function sendBookshelf(req, res) {
+  try {
+    const { books, connections, rereads } = await loadBooksWithRelations();
+    sendMarkdown(res, machine.renderBookshelfMarkdown(books, rereads, connections));
+  } catch (error) {
+    console.error('Error rendering bookshelf markdown:', error);
+    sendMarkdown(res, '# Bookshelf\n\nFailed to load books.\n', 500);
+  }
+}
 
-router.get('/diary.md', async (req, res) => {
+async function sendBook(req, res) {
+  try {
+    const { books, connections, rereads } = await loadBooksWithRelations();
+    const book = books.find((item) => String(item.id) === String(req.params.id));
+    if (!book) {
+      return sendMarkdown(res, '# Not found\n\nNo public book with that id.\n', 404);
+    }
+    sendMarkdown(res, machine.renderBookMarkdown(book, rereads, connections, books));
+  } catch (error) {
+    console.error('Error rendering book markdown:', error);
+    sendMarkdown(res, '# Book\n\nFailed to load book.\n', 500);
+  }
+}
+
+async function sendDiary(req, res) {
   try {
     const entries = await getEntries();
     sendMarkdown(res, machine.renderDiaryMarkdown(entries));
@@ -59,9 +82,9 @@ router.get('/diary.md', async (req, res) => {
     console.error('Error rendering diary markdown:', error);
     sendMarkdown(res, '# Diary\n\nFailed to load diary entries.\n', 500);
   }
-});
+}
 
-router.get('/diary/:id.md', async (req, res) => {
+async function sendDiaryEntry(req, res) {
   try {
     const entries = await getEntries();
     const id = String(req.params.id);
@@ -74,33 +97,9 @@ router.get('/diary/:id.md', async (req, res) => {
     console.error('Error rendering diary entry markdown:', error);
     sendMarkdown(res, '# Diary entry\n\nFailed to load diary entry.\n', 500);
   }
-});
+}
 
-router.get('/bookshelf.md', async (req, res) => {
-  try {
-    const { books, connections, rereads } = await loadBooksWithRelations();
-    sendMarkdown(res, machine.renderBookshelfMarkdown(books, rereads, connections));
-  } catch (error) {
-    console.error('Error rendering bookshelf markdown:', error);
-    sendMarkdown(res, '# Bookshelf\n\nFailed to load books.\n', 500);
-  }
-});
-
-router.get('/bookshelf/:id.md', async (req, res) => {
-  try {
-    const { books, connections, rereads } = await loadBooksWithRelations();
-    const book = books.find((item) => String(item.id) === String(req.params.id));
-    if (!book) {
-      return sendMarkdown(res, '# Not found\n\nNo public book with that id.\n', 404);
-    }
-    sendMarkdown(res, machine.renderBookMarkdown(book, rereads, connections, books));
-  } catch (error) {
-    console.error('Error rendering book markdown:', error);
-    sendMarkdown(res, '# Book\n\nFailed to load book.\n', 500);
-  }
-});
-
-router.get('/ce.md', async (req, res) => {
+async function sendCe(req, res) {
   try {
     const categories = await getCeData();
     sendMarkdown(res, machine.renderCeMarkdown(categories));
@@ -108,24 +107,20 @@ router.get('/ce.md', async (req, res) => {
     console.error('Error rendering CE markdown:', error);
     sendMarkdown(res, '# Company education\n\nFailed to load videos.\n', 500);
   }
-});
+}
 
-router.get(['/graph.md', '/graph/zh.md'], async (req, res) => {
+async function sendGraph(req, res) {
   try {
     const { nodes, edges } = await getPeopleGraph();
-    const lang = req.path === '/graph/zh.md' ? 'zh' : 'en';
+    const lang = req.path === '/graph/zh.md' || req.path === '/graph/zh.txt' ? 'zh' : 'en';
     sendMarkdown(res, machine.renderGraphMarkdown(nodes, edges, lang));
   } catch (error) {
     console.error('Error rendering graph markdown:', error);
     sendMarkdown(res, '# Graph\n\nFailed to load graph.\n', 500);
   }
-});
+}
 
-router.get('/want.md', (req, res) => {
-  sendMarkdown(res, machine.renderWantMarkdown());
-});
-
-router.get('/cause.md', async (req, res) => {
+async function sendCause(req, res) {
   try {
     const graph = await getCauseGraph();
     sendMarkdown(res, machine.renderCauseMarkdown(graph));
@@ -133,9 +128,9 @@ router.get('/cause.md', async (req, res) => {
     console.error('Error rendering cause markdown:', error);
     sendMarkdown(res, '# Cause\n\nFailed to load cause map.\n', 500);
   }
-});
+}
 
-router.get('/eisenkind.md', async (req, res) => {
+async function sendEisenkind(req, res) {
   try {
     const notes = await getEisenkindNotes();
     sendMarkdown(res, machine.renderEisenkindMarkdown(notes));
@@ -143,9 +138,9 @@ router.get('/eisenkind.md', async (req, res) => {
     console.error('Error rendering eisenkind markdown:', error);
     sendMarkdown(res, '# Eisenkind\n\nFailed to load story.\n', 500);
   }
-});
+}
 
-router.get('/corner.md', async (req, res) => {
+async function sendCorner(req, res) {
   try {
     const selfies = await getCornerSelfies();
     sendMarkdown(res, machine.renderCornerMarkdown(selfies));
@@ -153,6 +148,89 @@ router.get('/corner.md', async (req, res) => {
     console.error('Error rendering corner markdown:', error);
     sendMarkdown(res, '# Corner\n\nFailed to load photos.\n', 500);
   }
+}
+
+async function sendLiquidityText(req, res) {
+  try {
+    const graph = await loadLiquidityGraph();
+    const payload = {
+      success: true,
+      series: graph.series,
+      recurring: graph.recurring,
+      runway: graph.runway,
+      entries: graph.entries,
+      pending: graph.pending,
+      openLiabilities: graph.openLiabilities
+    };
+    sendText(res, toPlainText(buildLiquidityFetchView(payload)));
+  } catch (error) {
+    console.error('Error rendering liquidity text:', error);
+    sendText(res, toPlainText(buildLiquidityFetchView(emptyPayload())));
+  }
+}
+
+async function sendBooksText(req, res) {
+  try {
+    const { books, connections, rereads } = await loadBooksWithRelations();
+    const rereadsByBook = {};
+    for (const r of rereads || []) {
+      if (!rereadsByBook[r.book_id]) rereadsByBook[r.book_id] = [];
+      rereadsByBook[r.book_id].push({ date_read: r.date_read });
+    }
+    const booksWithRereads = (books || []).map((book) => ({
+      ...book,
+      rereads: rereadsByBook[book.id] || []
+    }));
+    sendText(res, JSON.stringify({
+      success: true,
+      books: booksWithRereads,
+      connections
+    }));
+  } catch (error) {
+    console.error('Error rendering books text:', error);
+    sendText(res, JSON.stringify({
+      success: false,
+      error: 'Failed to fetch books',
+      books: [],
+      connections: []
+    }), 500);
+  }
+}
+
+router.get('/llms.txt', (req, res) => {
+  sendText(res, machine.renderLlmsTxt());
+});
+
+router.get(['/diary.md', '/diary.txt'], sendDiary);
+router.get(['/diary/:id.md', '/diary/:id.txt'], sendDiaryEntry);
+router.get(['/bookshelf.md', '/bookshelf.txt'], sendBookshelf);
+router.get(['/bookshelf/:id.md', '/bookshelf/:id.txt'], sendBook);
+router.get(['/ce.md', '/ce.txt'], sendCe);
+router.get(['/graph.md', '/graph.txt', '/graph/zh.md', '/graph/zh.txt'], sendGraph);
+router.get(['/want.md', '/want.txt'], (req, res) => {
+  sendMarkdown(res, machine.renderWantMarkdown());
+});
+router.get(['/cause.md', '/cause.txt'], sendCause);
+router.get(['/eisenkind.md', '/eisenkind.txt'], sendEisenkind);
+router.get(['/corner.md', '/corner.txt'], sendCorner);
+
+// Same liquidity ledger as /liquidity.txt, with the headers ChatGPT already accepts on /llms.txt.
+router.get('/liquidity.txt', sendLiquidityText);
+router.get('/liquidity.md', sendLiquidityText);
+
+// Plain-text copy of /api/books. The JSON route stays application/json for the bookshelf page.
+router.get(['/api/books.txt', '/books.txt'], sendBooksText);
+
+router.get('/sitemap.txt', (req, res) => {
+  sendText(res, machine.renderSitemapText());
+});
+
+// ChatGPT rejects application/xml. OpenAI fetchers get the same sitemap body as plain text.
+// Other clients, including search crawlers and browsers, keep application/xml.
+router.get('/sitemap.xml', (req, res, next) => {
+  if (!isOpenAiFetcher(req)) return next();
+  const { buildSitemapXml } = require('../utils/seo');
+  sendText(res, buildSitemapXml());
 });
 
 module.exports = router;
