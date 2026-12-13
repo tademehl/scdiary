@@ -203,6 +203,17 @@ router.get('/llms.txt', (req, res) => {
 
 router.get(['/diary.md', '/diary.txt'], sendDiary);
 router.get(['/diary/:id.md', '/diary/:id.txt'], sendDiaryEntry);
+async function sendBookshelfIndex(req, res) {
+  try {
+    const { books, rereads } = await loadBooksWithRelations();
+    sendText(res, machine.renderBookshelfIndex(books, rereads));
+  } catch (error) {
+    console.error('Error rendering bookshelf index:', error);
+    sendText(res, 'Bookshelf titles\n\nFailed to load books.\n', 500);
+  }
+}
+
+router.get(['/bookshelf-index.txt', '/bookshelf-index.md'], sendBookshelfIndex);
 router.get(['/bookshelf.md', '/bookshelf.txt'], sendBookshelf);
 router.get(['/bookshelf/:id.md', '/bookshelf/:id.txt'], sendBook);
 router.get(['/ce.md', '/ce.txt'], sendCe);
@@ -225,12 +236,11 @@ router.get('/sitemap.txt', (req, res) => {
   sendText(res, machine.renderSitemapText());
 });
 
-// ChatGPT rejects application/xml. OpenAI fetchers get the same sitemap body as plain text.
-// Other clients, including search crawlers and browsers, keep application/xml.
+// ChatGPT rejects application/xml, and an XML body can still fail after the type is text/plain.
+// OpenAI fetchers get the plain URL list. Other clients, including search crawlers and browsers, keep application/xml.
 router.get('/sitemap.xml', (req, res, next) => {
   if (!isOpenAiFetcher(req)) return next();
-  const { buildSitemapXml } = require('../utils/seo');
-  sendText(res, buildSitemapXml());
+  sendText(res, machine.renderSitemapText());
 });
 
 module.exports = router;

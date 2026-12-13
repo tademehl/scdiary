@@ -40,6 +40,61 @@ function bookReadDates(book) {
   return dates;
 }
 
+function booksWithRereadsSorted(books, rereads) {
+  const rereadsByBook = {};
+  for (const r of rereads || []) {
+    if (!rereadsByBook[r.book_id]) rereadsByBook[r.book_id] = [];
+    rereadsByBook[r.book_id].push({ date_read: r.date_read });
+  }
+
+  const withRereads = (books || []).map((book) => ({
+    ...book,
+    rereads: rereadsByBook[book.id] || book.rereads || []
+  }));
+
+  withRereads.sort((a, b) => {
+    const dateCmp = String(b.date_read || '').localeCompare(String(a.date_read || ''));
+    if (dateCmp) return dateCmp;
+    return String(a.title || '').localeCompare(String(b.title || ''));
+  });
+
+  return withRereads;
+}
+
+function bookIndexDates(book) {
+  const dates = bookReadDates(book)
+    .map((value) => String(value).slice(0, 10))
+    .filter(Boolean);
+  return dates.join(', ') || 'unknown';
+}
+
+function bookshelfTitleLines(books) {
+  return (books || []).map((book, index) => {
+    const title = line(book.title) || 'Untitled';
+    const author = line(book.author) || 'Unknown';
+    return `${index + 1}. ${title} — ${author} — ${bookIndexDates(book)}`;
+  });
+}
+
+function renderBookshelfIndex(books, rereads) {
+  const withRereads = booksWithRereadsSorted(books, rereads);
+  return [
+    'Bookshelf titles',
+    '',
+    'Plain numbered list of every book title on the bookshelf of Tade Mehl.',
+    'Read this URL for book titles. The /bookshelf HTML page does not list titles without JavaScript.',
+    '',
+    `Total books: ${withRereads.length}`,
+    '',
+    'Each line is: number. Title — Author — date read',
+    '',
+    ...bookshelfTitleLines(withRereads),
+    '',
+    `Full bookshelf text: ${SITE_URL}/bookshelf.txt`,
+    ''
+  ].join('\n');
+}
+
 function renderBookSection(book) {
   const dates = bookReadDates(book);
   const lines = [
@@ -66,30 +121,22 @@ function renderBookSection(book) {
 }
 
 function renderBookshelfMarkdown(books, rereads, connections) {
-  const rereadsByBook = {};
-  for (const r of rereads || []) {
-    if (!rereadsByBook[r.book_id]) rereadsByBook[r.book_id] = [];
-    rereadsByBook[r.book_id].push({ date_read: r.date_read });
-  }
-
-  const withRereads = (books || []).map((book) => ({
-    ...book,
-    rereads: rereadsByBook[book.id] || []
-  }));
-
-  withRereads.sort((a, b) => {
-    const dateCmp = String(b.date_read || '').localeCompare(String(a.date_read || ''));
-    if (dateCmp) return dateCmp;
-    return String(a.title || '').localeCompare(String(b.title || ''));
-  });
+  const withRereads = booksWithRereadsSorted(books, rereads);
 
   const byId = new Map(withRereads.map((book) => [book.id, book]));
   const parts = [
     '# Bookshelf',
     '',
     'Books read by Tade Mehl. Generated from the same live bookshelf data as /bookshelf.',
+    'The numbered list below is every book title. Read /bookshelf-index.txt for this list alone.',
     '',
     `Total books: ${withRereads.length}`,
+    '',
+    'Book titles',
+    '',
+    ...bookshelfTitleLines(withRereads),
+    '',
+    'Full records follow.',
     ''
   ];
 
@@ -344,42 +391,22 @@ function renderCornerMarkdown(selfies) {
 function renderSitemapText() {
   const paths = [
     '/',
+    '/llms.txt',
     '/diary.txt',
-    '/diary.md',
+    '/bookshelf-index.txt',
     '/bookshelf.txt',
-    '/bookshelf.md',
-    '/ce.txt',
-    '/ce.md',
-    '/graph.txt',
-    '/graph.md',
-    '/graph/zh.txt',
-    '/graph/zh.md',
-    '/want.txt',
-    '/want.md',
-    '/cause.txt',
-    '/cause.md',
-    '/eisenkind.txt',
-    '/eisenkind.md',
-    '/corner.txt',
-    '/corner.md',
-    '/liquidity.txt',
-    '/books.txt',
-    '/api/books.txt',
     '/sitemap.txt',
-    '/sitemap.xml',
-    '/bookshelf',
-    '/eisenkind',
-    '/cause',
-    '/want',
-    '/corner',
-    '/ce',
-    '/liquidity',
-    '/graph',
-    '/graph/zh'
+    '/ce.txt',
+    '/graph.txt',
+    '/graph/zh.txt',
+    '/want.txt',
+    '/cause.txt',
+    '/eisenkind.txt',
+    '/corner.txt',
+    '/liquidity.txt',
+    '/books.txt'
   ];
   return [
-    'tademehl.com sitemap',
-    '',
     ...paths.map((path) => (path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`)),
     ''
   ].join('\n');
@@ -391,15 +418,22 @@ function renderLlmsTxt() {
     '',
     'Personal site of Tade Mehl. Notes on robotics, startups, and building things people love.',
     '',
-    '## Prefer these URLs for machines',
+    '## Read these plain-text URLs',
     '',
-    'These URLs return text/plain. The .txt copies are the same documents as the matching .md URLs.',
+    'ChatGPT should open the URLs below. They return text/plain.',
+    'Do not use the /bookshelf HTML page for book titles. That page loads titles with JavaScript and looks empty without it.',
+    'To list every book title, open the bookshelf index.',
     '',
     `- Diary (all public entries): ${SITE_URL}/diary.txt`,
     `- Diary (same document): ${SITE_URL}/diary.md`,
     `- Diary entry: ${SITE_URL}/diary/<id>.txt`,
-    `- Bookshelf (all books): ${SITE_URL}/bookshelf.txt`,
+    `- Bookshelf titles (numbered list of every book, with author and date): ${SITE_URL}/bookshelf-index.txt`,
+    `- Bookshelf (all books, titles first, then full records): ${SITE_URL}/bookshelf.txt`,
     `- Bookshelf (same document): ${SITE_URL}/bookshelf.md`,
+    `- Sitemap (plain URL list; use this sitemap): ${SITE_URL}/sitemap.txt`,
+    '',
+    '## Other plain-text copies',
+    '',
     `- Book: ${SITE_URL}/bookshelf/<id>.txt`,
     `- Books data (plain text): ${SITE_URL}/books.txt`,
     `- Books data (same document): ${SITE_URL}/api/books.txt`,
@@ -418,8 +452,7 @@ function renderLlmsTxt() {
     `- Corner: ${SITE_URL}/corner.txt`,
     `- Corner (same document): ${SITE_URL}/corner.md`,
     `- Liquidity (plain text): ${SITE_URL}/liquidity.txt`,
-    `- Sitemap (plain text): ${SITE_URL}/sitemap.txt`,
-    `- Sitemap: ${SITE_URL}/sitemap.xml`,
+    `- Sitemap XML: ${SITE_URL}/sitemap.xml`,
     '',
     '/edu and /admin are private.',
     '',
@@ -432,6 +465,7 @@ function renderLlmsTxt() {
 
 module.exports = {
   renderBookshelfMarkdown,
+  renderBookshelfIndex,
   renderBookMarkdown,
   renderDiaryMarkdown,
   renderDiaryEntryMarkdown,

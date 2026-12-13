@@ -2,15 +2,22 @@
 
 Personal site of Tade Mehl. Notes on robotics, startups, and building things people love.
 
-## Prefer these URLs for machines
+## Read these plain-text URLs
 
-These URLs return text/plain. The .txt copies are the same documents as the matching .md URLs.
+ChatGPT should open the URLs below. They return text/plain.
+Do not use the /bookshelf HTML page for book titles. That page loads titles with JavaScript and looks empty without it.
+To list every book title, open the bookshelf index.
 
 - Diary (all public entries): https://www.tademehl.com/diary.txt
 - Diary (same document): https://www.tademehl.com/diary.md
 - Diary entry: https://www.tademehl.com/diary/<id>.txt
-- Bookshelf (all books): https://www.tademehl.com/bookshelf.txt
+- Bookshelf titles (numbered list of every book, with author and date): https://www.tademehl.com/bookshelf-index.txt
+- Bookshelf (all books, titles first, then full records): https://www.tademehl.com/bookshelf.txt
 - Bookshelf (same document): https://www.tademehl.com/bookshelf.md
+- Sitemap (plain URL list; use this sitemap): https://www.tademehl.com/sitemap.txt
+
+## Other plain-text copies
+
 - Book: https://www.tademehl.com/bookshelf/<id>.txt
 - Books data (plain text): https://www.tademehl.com/books.txt
 - Books data (same document): https://www.tademehl.com/api/books.txt
@@ -29,8 +36,7 @@ These URLs return text/plain. The .txt copies are the same documents as the matc
 - Corner: https://www.tademehl.com/corner.txt
 - Corner (same document): https://www.tademehl.com/corner.md
 - Liquidity (plain text): https://www.tademehl.com/liquidity.txt
-- Sitemap (plain text): https://www.tademehl.com/sitemap.txt
-- Sitemap: https://www.tademehl.com/sitemap.xml
+- Sitemap XML: https://www.tademehl.com/sitemap.xml
 
 /edu and /admin are private.
 
