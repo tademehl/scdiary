@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "source": "Phase 1 frozen baseline",
+    "capturedAt": "2026-12-15T11:33:01.867Z",
+    "capturedAtAsiaShanghai": "Dec 15, 2026, 7:33:01 p.m.",
+    "gitHint": "6a9b0a7",
+    "base": "https://www.tademehl.com",
+    "note": "Counts and opaque hashes only. No private diary/liquidity bodies."
+  },
+  "floors": {
+    "entries": 549,
+    "books": 122,
+    "bookConnections": 644,
+    "ceCategories": 6,
+    "ceVideosNested": 34,
+    "graphNodes": 16,
+    "graphEdges": 7,
+    "causePoints": 27,
+    "causeEdges": 68,
+    "cornerSelfies": 22,
+    "eisenkindStoryChars": 45392
+  },
+  "hashes": {
+    "entryIdHash": "1ca2f5778254447abfc768b94c7a7176a0917a741fa524e04ad2de75ab24e0cf",
+    "bookIdHash": "fe4f62685c596f2f20ad9a685b68ed6c13b5e6438b27bf121fb734e17d40d134",
+    "cornerYearHash": "370d09b814504664a681e4c8f46a91691361f62dc4afba9c503f0b547c19ce0b"
+  },
+  "machineMinChars": {
+    "/llms.txt": 500,
+    "/sitemap.txt": 400,
+    "/want.txt": 200,
+    "/want.md": 200
+  },
+  "sitemapMustInclude": [
+    "https://www.tademehl.com/",
+    "https://www.tademehl.com/llms.txt",
+    "https://www.tademehl.com/diary.txt",
+    "https://www.tademehl.com/bookshelf-index.txt",
+    "https://www.tademehl.com/bookshelf.txt",
+    "https://www.tademehl.com/sitemap.txt",
+    "https://www.tademehl.com/ce.txt",
+    "https://www.tademehl.com/graph.txt",
+    "https://www.tademehl.com/graph/zh.txt",
+    "https://www.tademehl.com/want.txt",
+    "https://www.tademehl.com/cause.txt",
+    "https://www.tademehl.com/eisenkind.txt",
+    "https://www.tademehl.com/corner.txt",
+    "https://www.tademehl.com/liquidity.txt",
+    "https://www.tademehl.com/books.txt"
+  ],
+  "pageTitles": {
+    "/": "Tade Mehl — diary",
+    "/bookshelf": "Tade Mehl — bookshelf",
+    "/want": "Tade Mehl — want",
+    "/admin": "admin",
+    "/edu": "edu"
+  }
+}

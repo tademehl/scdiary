@@ -9,7 +9,20 @@
     "build:cause": "npm run build --prefix cause",
     "generate:favicon": "powershell -ExecutionPolicy Bypass -File server/scripts/generate-favicon.ps1",
     "verify:favicon": "node server/scripts/verify-favicon.js",
-    "restore:favicon": "node server/scripts/restore-favicon.js"
+    "restore:favicon": "node server/scripts/restore-favicon.js",
+    "test": "playwright test --grep-invert visual",
+    "test:smoke": "playwright test tests/smoke.routes.spec.js",
+    "test:machine": "playwright test tests/machine-readable.spec.js tests/ai-accessibility.spec.js",
+    "test:integrity": "playwright test tests/content-integrity.spec.js",
+    "test:integrity:prod": "VERIFY_PROD=1 BASE_URL=https://www.tademehl.com playwright test tests/content-integrity.spec.js",
+    "test:auth": "playwright test tests/auth-boundaries.spec.js",
+    "test:visual": "playwright test tests/visual.public.spec.js",
+    "test:visual:update": "playwright test tests/visual.public.spec.js --update-snapshots",
+    "test:lint": "eslint tests scripts playwright.config.js eslint.config.js",
+    "test:all": "npm run test:lint && playwright test",
+    "baseline:capture": "node scripts/capture-baseline.mjs",
+    "baseline:screenshots": "node scripts/capture-screenshots.mjs",
+    "baseline:perf": "node scripts/measure-perf.mjs"
   },
   "keywords": [
     "diary",
@@ -27,7 +40,12 @@
     "ejs": "^3.1.9",
     "express": "^4.18.2",
     "marked": "^9.1.6",
-    "multer": "^2.0.2",
-    "pg": "^8.18.0"
+    "multer": "^2.0.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.49.1",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0"
   }
 }

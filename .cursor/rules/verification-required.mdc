@@ -1,0 +1,15 @@
+---
+description: Require npm test before claiming scdiary work done
+alwaysApply: true
+---
+
+# Verification required
+
+Before claiming a scdiary / tademehl.com coding task is done:
+
+1. Run **`npm run test:all`** (lint + full Playwright including visual) against a running local server, or `PLAYWRIGHT_WEB_SERVER=1 npm run test:all`. Keep GitHub Actions workflow **verify** green on the PR.
+2. Do not claim production content integrity without `npm run test:integrity:prod` (not run in CI).
+
+Do not push to `origin main` or deploy production unless the current user request explicitly says so. Prefer the feature branch / PR already in use.
+
+Never commit private diary, liquidity, admin, or edu bodies. Hashes and counts only.
