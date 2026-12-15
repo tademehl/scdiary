@@ -7,9 +7,8 @@ alwaysApply: true
 
 Before claiming a scdiary / tademehl.com coding task is done:
 
-1. Run `npm test` against a running local server (or `PLAYWRIGHT_WEB_SERVER=1 npm test`).
-2. If UI on `/want`, `/admin`, or `/edu` gate changed, run `npm run test:visual`.
-3. Do not claim production content integrity without `npm run test:integrity:prod`.
+1. Run **`npm run test:all`** (lint + full Playwright including visual) against a running local server, or `PLAYWRIGHT_WEB_SERVER=1 npm run test:all`.
+2. Do not claim production content integrity without `npm run test:integrity:prod`.
 
 Do not push to `origin main` or deploy production unless the current user request explicitly says so. Prefer the feature branch / PR already in use.
 

@@ -134,15 +134,16 @@ async function loadBookshelf() {
         }
       },
       interaction: {
+        // vis-network interaction supports zoomView/zoomSpeed only — zoomMin/zoomMax
+        // were invalid options (console warnings) and were already ignored at runtime.
+        // Docs: https://visjs.github.io/vis-network/docs/network/interaction.html
         zoomView: true,
         dragView: true,
         hover: true,
         tooltipDelay: 300,
         hideEdgesOnDrag: false,
         hideEdgesOnZoom: false,
-        zoomSpeed: 0.5,  // Smooth zoom
-        zoomMin: 0.2,    // Can zoom out far
-        zoomMax: 8.0     // Deep infinite zoom feeling
+        zoomSpeed: 0.5
       },
       nodes: {
         borderWidth: 2,
