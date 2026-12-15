@@ -38,6 +38,7 @@ const {
   prefersPlainText,
   toPlainText
 } = require('../utils/liquidity-fetch');
+const { requireAdminApi } = require('../utils/admin-auth');
 const machine = require('../utils/machine-readable');
 const { parseYouTubeUrl } = require('../utils/youtube');
 const { sortedEpisodes, getEpisode, episodeLinks, episodeSeo } = require('../utils/edu-episodes');
@@ -361,7 +362,7 @@ router.get('/api/books', async (req, res) => {
 });
 
 // API: Add new book
-router.post('/api/books', upload.single('cover'), async (req, res) => {
+router.post('/api/books', requireAdminApi, upload.single('cover'), async (req, res) => {
   try {
     if (!supabase) {
       return res.status(503).json({ success: false, error: 'Supabase is not configured on the server.' });
@@ -482,7 +483,7 @@ router.post('/api/books', upload.single('cover'), async (req, res) => {
 });
 
 // API: Create connection between books
-router.post('/api/books/connections', async (req, res) => {
+router.post('/api/books/connections', requireAdminApi, async (req, res) => {
   try {
     const { fromId, toId } = req.body;
     
@@ -508,7 +509,7 @@ router.post('/api/books/connections', async (req, res) => {
 });
 
 // API: Add re-read for a book
-router.post('/api/books/:id/reread', async (req, res) => {
+router.post('/api/books/:id/reread', requireAdminApi, async (req, res) => {
   try {
     const { id } = req.params;
     const { dateRead } = req.body;
@@ -531,7 +532,7 @@ router.post('/api/books/:id/reread', async (req, res) => {
 });
 
 // API: Update AI research note for a book
-router.patch('/api/books/:id/research-about', async (req, res) => {
+router.patch('/api/books/:id/research-about', requireAdminApi, async (req, res) => {
   try {
     const { id } = req.params;
     const about = req.body?.about;
@@ -552,7 +553,7 @@ router.patch('/api/books/:id/research-about', async (req, res) => {
 });
 
 // API: Delete connection
-router.delete('/api/books/connections/:id', async (req, res) => {
+router.delete('/api/books/connections/:id', requireAdminApi, async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -575,7 +576,7 @@ router.delete('/api/books/connections/:id', async (req, res) => {
 });
 
 // API: Delete book
-router.delete('/api/books/:id', async (req, res) => {
+router.delete('/api/books/:id', requireAdminApi, async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -608,7 +609,7 @@ router.delete('/api/books/:id', async (req, res) => {
 });
 
 // Research missing books, then rebuild connections from similarity scores
-router.post('/api/books/recategorize-all', async (req, res) => {
+router.post('/api/books/recategorize-all', requireAdminApi, async (req, res) => {
   try {
     const books = await getBooks();
     const missing = books.filter(book => researchLooksUntrusted(book.research_profile?.about));
@@ -666,7 +667,7 @@ router.post('/api/books/recategorize-all', async (req, res) => {
 });
 
 // Rebuild connections from stored research (no re-research)
-router.post('/api/books/rebuild-connections', async (req, res) => {
+router.post('/api/books/rebuild-connections', requireAdminApi, async (req, res) => {
   try {
     console.log('🔗 Matching books from stored research...');
     const books = await getBooks();
@@ -769,7 +770,7 @@ router.get('/api/ce/categories', async (req, res) => {
   }
 });
 
-router.put('/api/ce/categories/order', async (req, res) => {
+router.put('/api/ce/categories/order', requireAdminApi, async (req, res) => {
   try {
     if (!isConfigured()) {
       return res.status(503).json({
@@ -814,7 +815,7 @@ router.get('/api/ce/categories/:categoryId/videos', async (req, res) => {
   }
 });
 
-router.put('/api/ce/categories/:categoryId/videos/order', async (req, res) => {
+router.put('/api/ce/categories/:categoryId/videos/order', requireAdminApi, async (req, res) => {
   try {
     if (!isConfigured()) {
       return res.status(503).json({
@@ -849,7 +850,7 @@ router.put('/api/ce/categories/:categoryId/videos/order', async (req, res) => {
   }
 });
 
-router.delete('/api/ce/videos/:videoId', async (req, res) => {
+router.delete('/api/ce/videos/:videoId', requireAdminApi, async (req, res) => {
   try {
     if (!isConfigured()) {
       return res.status(503).json({
@@ -875,7 +876,7 @@ router.delete('/api/ce/videos/:videoId', async (req, res) => {
   }
 });
 
-router.post('/api/ce/videos', async (req, res) => {
+router.post('/api/ce/videos', requireAdminApi, async (req, res) => {
   try {
     if (!isConfigured()) {
       return res.status(503).json({

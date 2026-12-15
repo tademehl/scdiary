@@ -10,6 +10,7 @@ const fs = require('fs');
 const { getSeoForPath, getCanonicalUrl, getPersonSchema, buildSitemapXml, SITE_URL, FAVICON_VERSION } = require('./utils/seo');
 const { isOpenAiFetcher } = require('./utils/liquidity-fetch');
 const machineReadable = require('./utils/machine-readable');
+const { requireAdminApi } = require('./utils/admin-auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -220,7 +221,7 @@ app.get('/api/eisenkind/notes', async (req, res) => {
   }
 });
 
-// Cause effect map graph (public read/write via API)
+// Cause effect map graph (public read; admin-only write)
 app.get('/api/cause/graph', async (req, res) => {
   try {
     const graph = await getCauseGraph();
@@ -231,7 +232,7 @@ app.get('/api/cause/graph', async (req, res) => {
   }
 });
 
-app.put('/api/cause/graph', async (req, res) => {
+app.put('/api/cause/graph', requireAdminApi, async (req, res) => {
   try {
     const { graph } = req.body || {};
     if (!graph || typeof graph !== 'object') {

@@ -43,6 +43,52 @@ test.describe('admin gate (logged out)', () => {
   });
 });
 
+/**
+ * Mutating book / CE / cause APIs must reject unauthenticated callers.
+ * Safe probes only: no valid payloads that could write if auth were missing.
+ */
+const UNAUTH_MUTATIONS = [
+  { method: 'post', path: '/api/books', data: {} },
+  { method: 'post', path: '/api/books/connections', data: { fromId: 'x', toId: 'y' } },
+  { method: 'post', path: '/api/books/recategorize-all', data: {} },
+  { method: 'post', path: '/api/books/rebuild-connections', data: {} },
+  { method: 'post', path: '/api/books/00000000-0000-0000-0000-000000000000/reread', data: { dateRead: '2099-01-01' } },
+  { method: 'patch', path: '/api/books/00000000-0000-0000-0000-000000000000/research-about', data: { about: 'probe' } },
+  { method: 'delete', path: '/api/books/connections/00000000-0000-0000-0000-000000000000' },
+  { method: 'delete', path: '/api/books/00000000-0000-0000-0000-000000000000' },
+  { method: 'put', path: '/api/ce/categories/order', data: { categoryIds: ['x'] } },
+  {
+    method: 'put',
+    path: '/api/ce/categories/00000000-0000-0000-0000-000000000000/videos/order',
+    data: { videoIds: ['x'] }
+  },
+  { method: 'delete', path: '/api/ce/videos/00000000-0000-0000-0000-000000000000' },
+  { method: 'post', path: '/api/ce/videos', data: { youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ', category: 'x', title: 'x' } },
+  { method: 'put', path: '/api/cause/graph', data: { graph: { points: [], edges: [] } } }
+];
+
+test.describe('mutating APIs require admin cookie (logged out)', () => {
+  for (const { method, path, data } of UNAUTH_MUTATIONS) {
+    test(`${method.toUpperCase()} ${path} → 401`, async ({ request }) => {
+      const res = await request[method](path, {
+        data,
+        maxRedirects: 0
+      });
+      expect(res.status()).toBe(401);
+      const body = await res.json();
+      expect(body.success).toBe(false);
+      expect(body.error).toMatch(/unauthorized/i);
+    });
+  }
+
+  test('GET /api/cause/graph stays public', async ({ request }) => {
+    const res = await request.get('/api/cause/graph');
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+  });
+});
+
 test.describe('edu gate (locked)', () => {
   test('/edu shows password gate', async ({ request }) => {
     const res = await request.get('/edu');
