@@ -11,10 +11,16 @@ const path = require('node:path');
 
 const SNAP_DIR = path.join(__dirname, '__screenshots__');
 
+// Pages that stay visually stable without Supabase data and without private bodies.
 const SAFE_PAGES = [
   { name: 'want', path: '/want' },
   { name: 'admin-gate', path: '/admin' },
   { name: 'edu-gate', path: '/edu' }
+];
+
+const VIEWPORTS = [
+  { name: 'desktop', width: 1280, height: 720 },
+  { name: 'mobile', width: 390, height: 844 }
 ];
 
 test.beforeAll(() => {
@@ -22,12 +28,14 @@ test.beforeAll(() => {
 });
 
 for (const route of SAFE_PAGES) {
-  test(`visual ${route.name}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto(route.path, { waitUntil: 'networkidle' });
-    await expect(page).toHaveScreenshot(`${route.name}.png`, {
-      animations: 'disabled',
-      maxDiffPixelRatio: 0.02
+  for (const vp of VIEWPORTS) {
+    test(`visual ${route.name} ${vp.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto(route.path, { waitUntil: 'networkidle' });
+      await expect(page).toHaveScreenshot(`${route.name}-${vp.name}.png`, {
+        animations: 'disabled',
+        maxDiffPixelRatio: 0.02
+      });
     });
-  });
+  }
 }

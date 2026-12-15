@@ -1,0 +1,18 @@
+# Copy to .env locally (never commit .env). Set the same names in Vercel.
+
+ADMIN_PASSWORD=
+# Or preferred:
+ADMIN_PASSWORD_HASH=
+
+SESSION_SECRET=
+
+NODE_ENV=production
+
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+
+# Optional
+SUPABASE_SERVICE_ROLE_KEY=
+EDU_PASSWORD=
+OPENAI_API_KEY=
+PORT=3000
