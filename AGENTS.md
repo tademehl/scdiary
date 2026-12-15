@@ -12,6 +12,7 @@
 1. Start the app if needed: `npm start` (or rely on `PLAYWRIGHT_WEB_SERVER=1`).
 2. Run **`npm run test:all`** and fix failures. This is the required quality gate (lint + full Playwright including visual).
 3. Optional focused suites while iterating: `npm test` (non-visual), `npm run test:visual`, `npm run test:integrity:prod`.
+4. GitHub Actions workflow **`verify`** (`.github/workflows/verify.yml`) runs the same gate on pull requests — keep it green. It does **not** run `test:integrity:prod` (needs live www).
 
 | Script | What it checks |
 |---|---|
