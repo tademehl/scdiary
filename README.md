@@ -1,4 +1,5 @@
 # Digital Diary
+<!-- Codex edit test (non-production): documentation only. -->
 
 A minimalist, elegant digital diary website inspired by [marmik.xyz](https://marmik.xyz/blogs). Write your thoughts in markdown and share them with the world.
 
