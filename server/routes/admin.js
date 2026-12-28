@@ -116,8 +116,13 @@ router.get('/', async (req, res) => {
   const authToken = req.cookies.diary_auth;
   
   if (authToken && verifyAuthToken(authToken)) {
-    const entries = await getEntries();
-    res.render('admin', { authenticated: true, entries });
+    res.set('Cache-Control', 'private, no-store');
+    try {
+      const entries = await getEntries(true);
+      res.render('admin', { authenticated: true, entries });
+    } catch {
+      res.status(503).send('Diary temporarily unavailable');
+    }
   } else {
     res.render('admin', { authenticated: false, error: null, entries: [] });
   }

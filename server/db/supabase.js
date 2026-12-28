@@ -22,37 +22,13 @@ function withRenderedHtml(entry) {
   };
 }
 
-async function getEntries() {
-  if (!supabase) {
-    // Fallback to file storage if Supabase not configured
-    const fs = require('fs');
-    const path = require('path');
-    const entriesPath = path.join(__dirname, '../../data/entries.json');
-    try {
-      const data = fs.readFileSync(entriesPath, 'utf8');
-      return JSON.parse(data).map(withRenderedHtml);
-    } catch (error) {
-      return [];
-    }
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('entries')
-      .select('*')
-      .order('timestamp', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching entries:', error);
-      return [];
-    }
-
-    return (data || []).map(withRenderedHtml);
-  } catch (error) {
-    console.error('Error fetching entries:', error);
-    return [];
-  }
-}
+const { createDiaryReader } = require('./diary-reader');
+const diary = createDiaryReader(supabase, withRenderedHtml, () => {
+  const fs = require('fs');
+  const path = require('path');
+  const file = path.join(__dirname, '../../data/entries.json');
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : [];
+});
 
 async function createEntry(entry) {
   if (!supabase) {
@@ -82,6 +58,7 @@ async function createEntry(entry) {
       return { success: false, error: error.message };
     }
 
+    diary.clear();
     return { success: true, entry: data };
   } catch (error) {
     console.error('Error creating entry:', error);
@@ -119,6 +96,7 @@ async function deleteEntry(id) {
       return { success: false, error: error.message };
     }
 
+    diary.clear();
     return { success: true };
   } catch (error) {
     console.error('Error deleting entry:', error);
@@ -2303,7 +2281,9 @@ async function setPeopleGraphParent(toId, fromId) {
 }
 
 module.exports = {
-  getEntries,
+  getEntries: diary.all,
+  getDiaryPage: diary.page,
+  getDiaryEntry: diary.one,
   createEntry,
   deleteEntry,
   getEisenkindNotes,
