@@ -177,6 +177,34 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   if (lightbox) {
+    const MIN_SWIPE_PX = 40;
+    let swipeStart = null;
+
+    lightbox.addEventListener('touchstart', (event) => {
+      swipeStart = event.touches.length === 1 && event.target !== lightboxClose
+        ? event.touches[0]
+        : null;
+    }, { passive: true });
+
+    lightbox.addEventListener('touchcancel', () => {
+      swipeStart = null;
+    });
+
+    lightbox.addEventListener('touchend', (event) => {
+      const start = swipeStart;
+      swipeStart = null;
+      if (!start || event.touches.length) return;
+
+      const end = event.changedTouches[0];
+      const dx = end.clientX - start.clientX;
+      const dy = end.clientY - start.clientY;
+      if (Math.abs(dx) < MIN_SWIPE_PX || Math.abs(dx) <= Math.abs(dy)) return;
+
+      // Prevent a swipe from also triggering tap-to-close, even at either end.
+      if (event.cancelable) event.preventDefault();
+      stepLightbox(dx < 0 ? 1 : -1);
+    }, { passive: false });
+
     lightbox.addEventListener('click', (event) => {
       if (
         event.target === lightbox ||
