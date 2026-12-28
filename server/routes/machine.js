@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const {
   getEntries,
+  getDiaryEntry,
   getBooks,
   getBookConnections,
   getAllBookRereads,
@@ -12,6 +13,7 @@ const {
   getCornerSelfies
 } = require('../db/supabase');
 const machine = require('../utils/machine-readable');
+const { sendArchive } = require('../utils/diary-response');
 const { isOpenAiFetcher } = require('../utils/liquidity-fetch');
 const { loadLiquidityGraph } = require('../utils/liquidity-graph');
 const { buildLiquidityFetchView, emptyPayload, toPlainText } = require('../utils/liquidity-fetch');
@@ -77,7 +79,8 @@ async function sendBook(req, res) {
 async function sendDiary(req, res) {
   try {
     const entries = await getEntries();
-    sendMarkdown(res, machine.renderDiaryMarkdown(entries));
+    setMachineHeaders(res, 'text/plain; charset=utf-8');
+    sendArchive(res, machine.renderDiaryMarkdown(entries));
   } catch (error) {
     console.error('Error rendering diary markdown:', error);
     sendMarkdown(res, '# Diary\n\nFailed to load diary entries.\n', 500);
@@ -86,9 +89,7 @@ async function sendDiary(req, res) {
 
 async function sendDiaryEntry(req, res) {
   try {
-    const entries = await getEntries();
-    const id = String(req.params.id);
-    const entry = entries.find((item) => String(item.id) === id);
+    const entry = await getDiaryEntry(String(req.params.id));
     if (!entry) {
       return sendMarkdown(res, '# Not found\n\nNo public diary entry with that id.\n', 404);
     }

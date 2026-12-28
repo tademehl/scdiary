@@ -6,7 +6,8 @@ const path = require('path');
 const fs = require('fs');
 const { createClient } = require('@supabase/supabase-js');
 const { 
-  getEntries, 
+  getEntries,
+  getDiaryPage, 
   getBooks, 
   getBookConnections, 
   getAllBookRereads,
@@ -74,17 +75,41 @@ const upload = multer({
   }
 });
 
-// Main diary page
-router.get('/', async (req, res) => {
-  const entries = await getEntries();
-  // Entries are already sorted by timestamp DESC from database
-  res.render('index', { entries });
+const { decodeCursor } = require('../db/diary-reader');
+const { sendArchive } = require('../utils/diary-response');
+
+router.get('/', async (req, res, next) => {
+  const token = req.query.before;
+  const cursor = token === undefined ? null : decodeCursor(token);
+  if (token !== undefined && !cursor) return res.status(400).send('Invalid diary cursor');
+  try {
+    const page = await getDiaryPage(cursor);
+    if (cursor) res.locals.seo.path = '/?before=' + token;
+    res.render('index', { entries: page.entries, nextCursor: page.next }, (err, html) => {
+      if (err) return next(err);
+      res.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      res.set('Vercel-CDN-Cache-Control', cursor ? 'public, s-maxage=60' : 'public, s-maxage=15');
+      res.send(html);
+    });
+  } catch {
+    res.set('Cache-Control', 'no-store').status(503).send('Diary temporarily unavailable');
+  }
 });
 
-// API endpoint to get entries (for live preview)
+// Preserve the complete array for existing readers, including AI clients.
 router.get('/api/entries', async (req, res) => {
-  const entries = await getEntries();
-  res.json(entries);
+  try {
+    const entries = await getEntries();
+    if (isOpenAiFetcher(req)) {
+      res.type('text/plain').set('X-Content-Type-Options', 'nosniff').set('Content-Disposition', 'inline');
+    } else {
+      res.type('application/json');
+    }
+    res.set('Cache-Control', 'no-store');
+    sendArchive(res, JSON.stringify(entries));
+  } catch {
+    res.set('Cache-Control', 'no-store').status(503).json({ error: 'Diary temporarily unavailable' });
+  }
 });
 
 // Bookshelf page. Every user agent receives the same HTML, with titles

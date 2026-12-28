@@ -53,10 +53,16 @@
           <% }) %>
         <% } %>
       </div>
+      <% if (nextCursor) { %>
+        <a id="older-entries" rel="next" href="/?before=<%= nextCursor %>">Older entries</a>
+      <% } %>
     </main>
   </div>
 
   <script src="/js/main.js"></script>
+  <% if (nextCursor) { %>
+    <script src="/js/diary-scroll.js"></script>
+  <% } %>
 </body>
 </html>
 
